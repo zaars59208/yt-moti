@@ -24,6 +24,7 @@ for d in (DATA_DIR, CACHE_DIR, BUILD_DIR):
 
 def env(name, default=None):
     v = os.environ.get(name)
+    v = v.strip() if v is not None else None  # pasted secrets often carry a trailing newline/space
     return v if v not in (None, "") else default
 
 
