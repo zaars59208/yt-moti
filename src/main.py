@@ -60,6 +60,38 @@ def voice_in_range(script, work, enforce=True):
     raise RuntimeError(f"Could not fit the video into {lo / 60:.0f}-{hi / 60:.0f} minutes (got {total / 60:.2f}).")
 
 
+def _stamp(sec):
+    sec = int(sec)
+    h, m, s = sec // 3600, sec // 60 % 60, sec % 60
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+
+
+def add_chapters(script, spans):
+    """Put YouTube chapter timestamps (one per section) into the description.
+
+    YouTube only turns them into chapters if the first is 0:00, there are at least 3,
+    and each lasts >= 10 s, so very short sections are merged into the previous chapter.
+    """
+    chapters = []
+    for i, (start, end) in enumerate(spans):
+        label = (script["sections"][i].get("card_title") or f"Parte {i + 1}").strip()
+        if chapters and (start - chapters[-1][0] < 10 or end - start < 10):
+            continue
+        chapters.append([0.0 if not chapters else start, label])
+    if len(chapters) < 3:
+        return
+    block = "⏱️ Capítulos\n" + "\n".join(f"{_stamp(t)} {label}" for t, label in chapters)
+    desc = script["description"].rstrip()
+    lines = desc.split("\n")
+    # keep the hashtag line last
+    if lines and lines[-1].strip().startswith("#"):
+        body, tags = "\n".join(lines[:-1]).rstrip(), lines[-1]
+    else:
+        body, tags = desc, ""
+    room = 4900 - len(block) - len(tags) - 4  # youtube_api truncates at 4900; never cut the chapters
+    script["description"] = "\n\n".join(x for x in (body[:room].rstrip(), block, tags) if x)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--force", action="store_true")
@@ -89,6 +121,7 @@ def main():
 
     print("2) Voice")
     narration, total, words, spans = voice_in_range(script, work, enforce=not args.demo)
+    add_chapters(script, spans)
     (work / "script.json").write_text(json.dumps(script, ensure_ascii=False, indent=2), encoding="utf-8")
     subs = tts.subtitle_chunks(words)
     print(f"  total {total / 60:.1f} min, {len(subs)} subtitle lines")

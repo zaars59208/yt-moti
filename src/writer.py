@@ -36,6 +36,9 @@ Requisitos:
 - En el gancho o el cierre saluda de forma natural a la audiencia de distintos países hispanohablantes.
 - Cada sección tiene una TARJETA (card) que resume esa parte: un título corto en mayúsculas
   (máx. 4 palabras) y 2-4 puntos breves (máx. 6 palabras cada uno).
+  El título de la tarjeta también es el nombre del capítulo en YouTube: debe hablar del CONTENIDO
+  para el espectador (p. ej. "EL MIEDO A FALLAR", "LA REGLA DE 5 MINUTOS"), nunca de la estructura
+  del guion (nada de "GANCHO", "INTRODUCCIÓN", "CIERRE", "CONCLUSIÓN").
 - "stickers": lista de emojis que acompañan lo que se dice, en orden. Necesito AL MENOS
   1 emoji por cada 25 palabras de narración de la sección (cambian cada 10 segundos).
   Usa banderas cuando se mencione un país o se salude a la audiencia. {sticker_hint}
