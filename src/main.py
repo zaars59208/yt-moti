@@ -30,34 +30,63 @@ def _rate_pct(rate):
     return float(rate.rstrip("%"))
 
 
-def voice_in_range(script, work, enforce=True):
-    """Synthesize, then make sure the video is VIDEO_MIN..VIDEO_MAX minutes long.
+def pick_reference(videos):
+    """Newest reference-channel video we have not matched yet, with a usable length."""
+    used = history.used_reference_ids()
+    ok = [v for v in videos
+          if config.REF_MIN_MINUTES * 60 <= v["seconds"] <= config.REF_MAX_MINUTES * 60]
+    fresh = [v for v in ok if v["id"] not in used]
+    return (fresh or ok or [None])[0]
 
-    1) If the narration is off, resize the script using the real words-per-minute of this voice.
-    2) If it is still slightly off, nudge the speaking rate (max +-10 points from the default).
+
+def length_window(ref):
+    """(min_seconds, max_seconds) for the new video."""
+    if not ref:
+        return config.VIDEO_MIN_MINUTES * 60, config.VIDEO_MAX_MINUTES * 60
+    tol = max(60, ref["seconds"] * config.LENGTH_TOLERANCE)
+    return ref["seconds"] - tol, ref["seconds"] + tol
+
+
+def _fmt(sec):
+    return f"{int(sec // 60)}:{int(sec % 60):02d}"
+
+
+def voice_in_range(script, work, lo, hi, enforce=True):
+    """Synthesize, then make sure the narration is lo..hi seconds long.
+
+    1) If it is off by more than ~8%, resize the script using the real words-per-minute of this voice.
+    2) If it is only slightly off, nudge the speaking rate (max +-10 points from the default).
     """
-    lo, hi = config.VIDEO_MIN_MINUTES * 60, config.VIDEO_MAX_MINUTES * 60
     mid = (lo + hi) / 2
     rate = config.TTS_RATE
-    for attempt in range(4):
+    base = _rate_pct(config.TTS_RATE)
+    rewrites = rate_changes = 0
+    while True:
         narration, total, words, spans = tts.synthesize(script, work, rate)
-        print(f"  narration {total / 60:.2f} min (need {lo / 60:.0f}-{hi / 60:.0f}), rate {rate}")
+        print(f"  narration {_fmt(total)} (need {_fmt(lo)}-{_fmt(hi)}), rate {rate}")
         if not enforce or lo <= total <= hi:
             return narration, total, words, spans
         n_gaps = len(script["sections"]) - 1
-        speech = total - n_gaps * tts.SECTION_GAP
-        wpm = writer.word_count(script) / (speech / 60)
-        if attempt < 2:
-            target = int(wpm * (mid - n_gaps * tts.SECTION_GAP) / 60)
+        gaps = n_gaps * tts.SECTION_GAP
+        speech = total - gaps
+        off = total / mid - 1
+        if abs(off) > 0.08 and rewrites < 2:
+            rewrites += 1
+            wpm = writer.word_count(script) / (speech / 60)
+            target = int(wpm * (mid - gaps) / 60)
             print(f"  resizing script to {target} words ({wpm:.0f} words/min)")
             writer.fit_length(script, target)
-        else:
+        elif rate_changes < 2:
+            rate_changes += 1
             # duration scales with 1 / (1 + rate); aim for the middle of the window
-            base = _rate_pct(config.TTS_RATE)
-            speed = (1 + _rate_pct(rate) / 100) * speech / (mid - n_gaps * tts.SECTION_GAP)
+            speed = (1 + _rate_pct(rate) / 100) * speech / (mid - gaps)
             new = int(max(base - 10, min(base + 10, round((speed - 1) * 100))))
+            if f"{new:+d}%" == rate:
+                break
             rate = f"{new:+d}%"
-    raise RuntimeError(f"Could not fit the video into {lo / 60:.0f}-{hi / 60:.0f} minutes (got {total / 60:.2f}).")
+        else:
+            break
+    raise RuntimeError(f"Could not fit the video into {_fmt(lo)}-{_fmt(hi)} (got {_fmt(total)}).")
 
 
 def _stamp(sec):
@@ -111,16 +140,26 @@ def main():
     yt = None if args.demo else youtube_api.client()
 
     print("1) Script")
+    ref = None
+    lo, hi = length_window(None)
     if args.demo:
         script = json.loads((config.DATA_DIR / "demo_script.json").read_text(encoding="utf-8"))
     else:
-        refs = youtube_api.reference_titles(yt, config.REFERENCE_CHANNEL_HANDLE) if yt else []
-        print(f"  {len(refs)} reference titles")
-        script = writer.write_script(refs or FALLBACK_TOPICS, history.used_titles())
+        videos = youtube_api.reference_videos(yt, config.REFERENCE_CHANNEL_HANDLE) if yt else []
+        print(f"  {len(videos)} reference videos")
+        ref = pick_reference(videos)
+        lo, hi = length_window(ref)
+        if ref:
+            print(f"  matching reference '{ref['title']}' ({_fmt(ref['seconds'])}) -> {_fmt(lo)}-{_fmt(hi)}")
+        else:
+            print(f"  no usable reference video -> default {_fmt(lo)}-{_fmt(hi)}")
+        target_words = int((lo + hi) / 2 / 60 * config.WORDS_PER_MINUTE)
+        script = writer.write_script([v["title"] for v in videos] or FALLBACK_TOPICS, history.used_titles(),
+                                     target_words, ref["title"] if ref else None)
     (work / "script.json").write_text(json.dumps(script, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print("2) Voice")
-    narration, total, words, spans = voice_in_range(script, work, enforce=not args.demo)
+    narration, total, words, spans = voice_in_range(script, work, lo, hi, enforce=not args.demo)
     add_chapters(script, spans)
     (work / "script.json").write_text(json.dumps(script, ensure_ascii=False, indent=2), encoding="utf-8")
     subs = tts.subtitle_chunks(words)
@@ -149,7 +188,9 @@ def main():
                              config.YT_PRIVACY, config.YT_CATEGORY_ID, config.LANGUAGE)
     print(f"  https://youtu.be/{vid}")
     youtube_api.set_thumbnail(yt, vid, thumb)
-    history.add({"title": script["title"], "topic": script.get("topic", ""), "video_id": vid})
+    history.add({"title": script["title"], "topic": script.get("topic", ""), "video_id": vid,
+                 "seconds": round(total), "reference_id": ref["id"] if ref else None,
+                 "reference_title": ref["title"] if ref else None})
     return 0
 
 

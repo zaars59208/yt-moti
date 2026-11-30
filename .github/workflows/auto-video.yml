@@ -27,7 +27,7 @@ concurrency:
 jobs:
   video:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 340  # long reference videos (40-60 min) take hours to render on a free runner
     steps:
       - uses: actions/checkout@v4
 

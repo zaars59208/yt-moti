@@ -1,4 +1,5 @@
 """YouTube Data API v3: OAuth client, reference-channel research, upload, thumbnail."""
+import re
 import time
 
 from google.oauth2.credentials import Credentials
@@ -37,6 +38,37 @@ def reference_titles(yt, handle, max_items=50):
         uploads = ch["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
         res = yt.playlistItems().list(part="snippet", playlistId=uploads, maxResults=max_items).execute()
         return [i["snippet"]["title"] for i in res.get("items", [])]
+    except HttpError as e:
+        print("Could not read reference channel:", e)
+        return []
+
+
+def _iso_seconds(d):
+    """ISO 8601 duration (PT1H2M3S) -> seconds."""
+    m = re.fullmatch(r"P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", d or "")
+    if not m:
+        return 0
+    days, h, mi, sec = (int(x or 0) for x in m.groups())
+    return days * 86400 + h * 3600 + mi * 60 + sec
+
+
+def reference_videos(yt, handle, max_items=50):
+    """Latest uploads of the reference channel, newest first: [{id, title, seconds}].
+
+    Only titles and lengths are read, never the videos' content.
+    """
+    try:
+        ch = yt.channels().list(part="contentDetails", forHandle=handle.lstrip("@")).execute()
+        if not ch.get("items"):
+            return []
+        uploads = ch["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+        res = yt.playlistItems().list(part="snippet", playlistId=uploads, maxResults=max_items).execute()
+        items = [(i["snippet"]["resourceId"]["videoId"], i["snippet"]["title"]) for i in res.get("items", [])]
+        if not items:
+            return []
+        det = yt.videos().list(part="contentDetails", id=",".join(v for v, _ in items)).execute()
+        secs = {d["id"]: _iso_seconds(d["contentDetails"].get("duration")) for d in det.get("items", [])}
+        return [{"id": v, "title": t, "seconds": secs.get(v, 0)} for v, t in items]
     except HttpError as e:
         print("Could not read reference channel:", e)
         return []

@@ -40,8 +40,16 @@ GEMINI_API_KEY = env("GEMINI_API_KEY")
 GEMINI_MODEL = env("GEMINI_MODEL", "gemini-2.5-flash")
 GROQ_API_KEY = env("GROQ_API_KEY")
 GROQ_MODEL = env("GROQ_MODEL", "openai/gpt-oss-120b")
-# Every video must land between these lengths (minutes). The writer aims for the middle,
-# then main.py measures the real narration and resizes the script if it is outside.
+# used when the main model hits its free daily token limit (long videos need many requests)
+GROQ_FALLBACK_MODEL = env("GROQ_FALLBACK_MODEL", "openai/gpt-oss-20b")
+# Length: each video copies the length of the reference video it is inspired by, within
+# +-LENGTH_TOLERANCE (and at least +-1 min). Reference videos shorter than REF_MIN_MINUTES (Shorts)
+# or longer than REF_MAX_MINUTES (live streams) are skipped. If no reference video is available,
+# the video is VIDEO_MIN_MINUTES..VIDEO_MAX_MINUTES long. main.py measures the real narration and
+# resizes the script until it fits.
+REF_MIN_MINUTES = float(env("REF_MIN_MINUTES", "5"))
+REF_MAX_MINUTES = float(env("REF_MAX_MINUTES", "60"))
+LENGTH_TOLERANCE = float(env("LENGTH_TOLERANCE", "0.05"))
 VIDEO_MIN_MINUTES = float(env("VIDEO_MIN_MINUTES", "13"))
 VIDEO_MAX_MINUTES = float(env("VIDEO_MAX_MINUTES", "15"))
 WORDS_PER_MINUTE = float(env("WORDS_PER_MINUTE", "140"))  # first guess; corrected from the real TTS

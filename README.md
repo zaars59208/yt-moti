@@ -1,10 +1,10 @@
 # Better Day by Day — auto motivational videos
 
-Uploads one Spanish motivational video, **13–15 minutes long**, every 48 hours to **@betterdaybyday0**. It runs on GitHub Actions and uses only free services.
+Uploads one Spanish motivational video every 48 hours, **as long as the reference video it is inspired by**, to **@betterdaybyday0**. It runs on GitHub Actions and uses only free services.
 
 | Step | Free tool |
 |---|---|
-| Topic research | YouTube Data API v3. It reads only the titles of the latest uploads from the reference channel **@MenteInteligente-t8l**. |
+| Topic research | YouTube Data API v3. It reads only the titles and lengths of the latest uploads from the reference channel **@MenteInteligente-t8l**. |
 | Script + human-style rewrite | Groq free tier (`openai/gpt-oss-120b`), plus Google Gemini if you add a key |
 | Voice | `edge-tts` (Microsoft neural voices, `es-MX-JorgeNeural` by default) |
 | Footage | Pexels API, with Pixabay as the fallback |
@@ -44,7 +44,7 @@ Each video is laid out as an **open old book** with a leather cover, aged parchm
 2. In the repo, go to Settings → Secrets and variables → Actions → **New repository secret** and add:
    `GROQ_API_KEY`, `PEXELS_API_KEY`, `PIXABAY_API_KEY`, `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`
    (plus `GEMINI_API_KEY` if you have one).
-3. Optional **Variables** in the same place: `YT_PRIVACY` (public/unlisted/private), `TTS_VOICE` (e.g. `es-ES-AlvaroNeural`), `VIDEO_MIN_MINUTES` / `VIDEO_MAX_MINUTES` (default 13 / 15).
+3. Optional **Variables** in the same place: `YT_PRIVACY` (public/unlisted/private), `TTS_VOICE` (e.g. `es-ES-AlvaroNeural`), `LENGTH_TOLERANCE` (default `0.05` = ±5%), `REF_MIN_MINUTES` / `REF_MAX_MINUTES` (default 5 / 60), `VIDEO_MIN_MINUTES` / `VIDEO_MAX_MINUTES` (default 13 / 15, used only when no reference video is available).
 4. Go to Actions → *Auto motivational video* → **Run workflow**. For your first test, tick **no_upload**, then download the MP4 from the run's artifacts.
 
 The workflow checks every day at 15:00 UTC. It builds and uploads only when 47 hours or more have passed since the last upload, which gives one video every 2 days. Each upload is logged in `data/history.json`, and the bot commits that file back to the repo. The log prevents repeated topics and also keeps the scheduled workflow from being auto-disabled for inactivity.
@@ -57,10 +57,17 @@ python src/main.py --no-upload   # full pipeline with your keys, no upload
 ```
 The output is in `build/video.mp4` and `build/thumbnail.jpg`.
 
-## How the 13–15 minute length is guaranteed
-1. The AI drafts the script, then rewrites it **one section at a time** to a fixed word budget. This pass also makes it sound human.
-2. After the voice is generated, the real length is measured. If it falls outside 13–15 minutes, the script is resized using this voice's measured speed, and the voice is made again (up to two times).
-3. If it is still slightly off, the speaking speed is nudged by a few percent. If nothing works, the run fails instead of uploading a video of the wrong length.
+## Video length: matched to the reference video
+Each run picks **one** video from the reference channel: the newest one the bot hasn't matched yet. It skips Shorts (under 5 min) and live streams (over 60 min). The new video is about that video's length, within ±5% and at least ±1 minute. For example, a 40:12 reference gives a video between 38:11 and 42:13. The script is original. The reference video only supplies the broad theme and the target length. If the bot can't read the reference channel, it makes a 13–15 minute video.
+
+How the length is hit:
+1. The AI drafts an outline with about one chapter per 250 words (8 chapters for 13 min, about 22 for 40 min). It then writes each chapter separately to a fixed word budget. This pass also makes it sound human.
+2. After the voice is generated, the real length is measured. If it's off by more than 8%, the script is resized using this voice's measured speed, and the voice is made again (up to two times).
+3. Small differences are fixed by changing the speaking speed by a few percent. If nothing works, the run fails instead of uploading a video of the wrong length.
+
+Every description gets YouTube chapter timestamps, one per chapter.
+
+Long videos take a while. The script writing alone takes 10–15 minutes for a 40-minute video, because of Groq's free rate limits. Rendering takes about as long as the video itself, or longer. The workflow timeout is 340 minutes. If Groq's daily token limit for the main model runs out, the bot switches to `openai/gpt-oss-20b`.
 
 ## Important notes
 - **New API projects upload as PRIVATE.** Google locks videos uploaded through an unaudited API project to private. To publish automatically as public, submit the free audit form: https://support.google.com/youtube/contact/yt_api_form. Until the audit is approved, change each video to Public in YouTube Studio.

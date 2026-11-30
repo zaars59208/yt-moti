@@ -39,3 +39,7 @@ def add(entry):
 
 def used_titles():
     return [i.get("title", "") for i in load()]
+
+
+def used_reference_ids():
+    return {i["reference_id"] for i in load() if i.get("reference_id")}

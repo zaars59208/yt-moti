@@ -26,11 +26,12 @@ Temas recientes de un canal de referencia (solo como inspiración del estilo/tem
 
 Títulos que YA publicamos (no repitas el tema):
 {used}
-
+{focus}
 Requisitos:
-- Elige un tema nuevo, poderoso y concreto. Duración de narración: unas {words} palabras en total.
-- Entre 8 y 10 secciones (el video dura 13-15 minutos, así que cada sección debe ser larga y rica:
-  ejemplos concretos, mini historias, reflexiones): 1) gancho fuerte en los primeros 15 segundos, 2-6) cuerpo (por ejemplo:
+- Elige un tema nuevo, poderoso y concreto. El video final dura unos {minutes} minutos (~{words} palabras);
+  en este borrador cada sección tiene SOLO unas {seed} palabras (después se amplía cada una).
+- Exactamente {sections} secciones (cada una se convertirá en un capítulo largo y rico: ejemplos
+  concretos, mini historias, reflexiones): 1) gancho fuerte en los primeros 15 segundos, 2-6) cuerpo (por ejemplo:
   "Lo que NO debes hacer", "Los hábitos que sí funcionan", una historia/ejemplo, etc.), última) cierre
   emotivo con una llamada a suscribirse y comentar.
 - En el gancho o el cierre saluda de forma natural a la audiencia de distintos países hispanohablantes.
@@ -79,7 +80,9 @@ longitud, alguna pausa con "...", preguntas al oyente, conectores orales ("mira"
 Narración actual:
 {narration}
 
-Responde SOLO con JSON: {{"narration": "texto hablado...", "stickers": ["emoji", ...]}}
+Responde SOLO con JSON: {{"narration": "texto hablado...", "stickers": ["emoji", ...], "card_title": "..."}}
+"card_title": nombre del capítulo en YouTube, máx. 4 palabras EN MAYÚSCULAS, sobre el CONTENIDO de esta
+sección (p. ej. "EL MIEDO A FALLAR"); nunca palabras de estructura como GANCHO, INTRO, CIERRE, FINAL.
 "stickers": al menos {stickers} emojis en el orden en que acompañan lo que se dice. {sticker_hint}"""
 
 
@@ -97,24 +100,26 @@ def _gemini(prompt):
     return r.json()["candidates"][0]["content"]["parts"][0]["text"]
 
 
-def _groq(prompt):
+def _groq(prompt, model=None):
     for attempt in range(6):
-        r = _groq_once(prompt)
+        r = _groq_once(prompt, model or config.GROQ_MODEL)
         if r.status_code != 429 or attempt == 5:
             break
-        wait = min(float(r.headers.get("retry-after", 20)), 90)  # free-tier tokens-per-minute limit
+        wait = float(r.headers.get("retry-after", 20))
+        if wait > 120:  # daily token limit, not the per-minute one: let _ask try the next model
+            break
         print(f"  groq rate limit, waiting {wait:.0f}s")
         time.sleep(wait + 1)
     r.raise_for_status()
     return r.json()["choices"][0]["message"]["content"]
 
 
-def _groq_once(prompt):
+def _groq_once(prompt, model):
     return requests.post(
         "https://api.groq.com/openai/v1/chat/completions",
         headers={"Authorization": f"Bearer {config.GROQ_API_KEY}"},
         json={
-            "model": config.GROQ_MODEL,
+            "model": model,
             "messages": [{"role": "user", "content": prompt}],
             "temperature": 0.9,
             "response_format": {"type": "json_object"},
@@ -126,7 +131,12 @@ def _groq_once(prompt):
 
 def _ask(prompt):
     errors = []
-    for name, fn, key in (("gemini", _gemini, config.GEMINI_API_KEY), ("groq", _groq, config.GROQ_API_KEY)):
+    providers = (
+        ("gemini", _gemini, config.GEMINI_API_KEY),
+        ("groq", _groq, config.GROQ_API_KEY),
+        ("groq-fallback", lambda p: _groq(p, config.GROQ_FALLBACK_MODEL), config.GROQ_API_KEY),
+    )
+    for name, fn, key in providers:
         if not key:
             continue
         try:
@@ -162,18 +172,42 @@ def word_count(s):
     return sum(len(sec["narration"].split()) for sec in s["sections"])
 
 
-def write_script(reference_titles, used_titles):
+def sections_for(target_words):
+    """~250 words per chapter: 8 chapters for 13 min, ~22 for 40 min."""
+    return max(8, min(26, round(target_words / 250)))
+
+
+def write_script(reference_titles, used_titles, target_words=None, focus_title=None):
+    target_words = target_words or config.TARGET_WORDS
     refs = list(reference_titles)
     random.shuffle(refs)
+    focus = (f"\nTema principal de inspiración para ESTE video (un video del canal de referencia): «{focus_title}».\n"
+             "Escribe sobre la misma idea de fondo, pero con un título, un enfoque, ejemplos e historias "
+             "100% ORIGINALES. No copies ni parafrasees el título.\n") if focus_title else ""
+    n = sections_for(target_words)
     prompt = DRAFT_PROMPT.format(
         ref_titles="\n".join(f"- {t}" for t in refs[:30]) or "- (sin datos)",
         used="\n".join(f"- {t}" for t in used_titles[-60:]) or "- (ninguno)",
-        words=config.TARGET_WORDS,
+        focus=focus,
+        words=target_words,
+        minutes=round(target_words / config.WORDS_PER_MINUTE),
+        sections=n,
+        seed=120 if n <= 10 else 60,
         sticker_hint=STICKER_HINT,
     )
     script = _validate(_ask(prompt))
-    print(f"  draft: '{script['title']}' ({word_count(script)} words)")
-    return fit_length(script, config.TARGET_WORDS, rewrite_all=True)
+    print(f"  draft: '{script['title']}' ({len(script['sections'])} sections, {word_count(script)} words)")
+    return fit_length(script, target_words, rewrite_all=True)
+
+
+STRUCTURAL = ("GANCHO", "ENGANCH", "INTRO", "CIERRE", "CONCLUS", "FINAL", "DESPEDIDA", "OUTRO", "HOOK",
+              "BIENVENID", "RESUMEN")
+
+
+def _structural(title):
+    """Chapter titles that describe the script's structure instead of its content."""
+    t = (title or "").upper()
+    return not t.strip() or any(w in t for w in STRUCTURAL)
 
 
 def _section_words(n):
@@ -188,13 +222,18 @@ def fit_length(script, target_words, rewrite_all=False, tolerance=0.08):
     """
     secs = script["sections"]
     n = len(secs)
-    hook_share = min(0.06, 1 / n)
-    budgets = [round(target_words * hook_share)] + [0] * (n - 1)
-    rest = target_words - budgets[0]
-    cur = [max(_section_words(s["narration"]), 1) for s in secs[1:]]
-    for i, c in enumerate(cur, start=1):
-        # mix current weight with an even split so a tiny draft section still grows properly
-        budgets[i] = round(rest * (0.5 * c / sum(cur) + 0.5 / (n - 1)))
+    if rewrite_all:
+        # hook: short and punchy (max ~1 min), the rest share the budget
+        budgets = [min(round(target_words * 0.06), 140)] + [0] * (n - 1)
+        rest = target_words - budgets[0]
+        cur = [max(_section_words(s["narration"]), 1) for s in secs[1:]]
+        for i, c in enumerate(cur, start=1):
+            # mix current weight with an even split so a tiny draft section still grows properly
+            budgets[i] = round(rest * (0.5 * c / sum(cur) + 0.5 / (n - 1)))
+    else:
+        # resize: scale every section by the same factor
+        have_total = max(word_count(script), 1)
+        budgets = [round(_section_words(s["narration"]) * target_words / have_total) for s in secs]
     outline = "\n".join(f"{i + 1}. {s['card_title']}: {', '.join(s['card_points'])}" for i, s in enumerate(secs))
 
     for i, sec in enumerate(secs):
@@ -226,7 +265,8 @@ def fit_length(script, target_words, rewrite_all=False, tolerance=0.08):
             if not text:
                 continue
             if best is None or abs(_section_words(text) - want) < abs(_section_words(best["narration"]) - want):
-                best = {"narration": text, "stickers": out.get("stickers") or sec["stickers"]}
+                best = {"narration": text, "stickers": out.get("stickers") or sec["stickers"],
+                        "card_title": str(out.get("card_title") or "").strip().upper()}
             if lo <= _section_words(text) <= hi:
                 break
             direction = (f"Tu versión anterior tenía {_section_words(text)} palabras; necesito entre {lo} y {hi}. "
@@ -235,6 +275,11 @@ def fit_length(script, target_words, rewrite_all=False, tolerance=0.08):
         if best:
             secs[i]["narration"] = best["narration"]
             secs[i]["stickers"] = [str(e) for e in best["stickers"]] or secs[i]["stickers"]
+            new_title = best["card_title"]
+            if (_structural(secs[i]["card_title"]) and new_title and not _structural(new_title)
+                    and len(new_title.split()) <= 6):
+                print(f"  chapter title {secs[i]['card_title']!r} -> {new_title!r}")
+                secs[i]["card_title"] = new_title
         print(f"  section {i + 1}: {have} -> {_section_words(secs[i]['narration'])} words (target {want})")
     print(f"  script total: {word_count(script)} words (target {target_words})")
     return script
