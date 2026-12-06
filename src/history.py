@@ -1,5 +1,6 @@
 """Upload history (committed back to the repo by the workflow) -> 48h spacing + no repeated topics."""
 import json
+import os
 from datetime import datetime, timezone
 
 from config import DATA_DIR, MIN_HOURS_BETWEEN_UPLOADS
@@ -7,10 +8,22 @@ from config import DATA_DIR, MIN_HOURS_BETWEEN_UPLOADS
 HISTORY_FILE = DATA_DIR / "history.json"
 
 
-def load():
+# The repo this run belongs to ("owner/name"). Copies made with "Use this template" inherit
+# history.json from the template, so entries logged by another repo are ignored.
+REPO = os.environ.get("GITHUB_REPOSITORY")
+
+
+def _load_all():
     if HISTORY_FILE.exists():
         return json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
     return []
+
+
+def load():
+    items = _load_all()
+    if REPO:
+        items = [i for i in items if i.get("repo") in (None, REPO)]
+    return items
 
 
 def save(items):
@@ -31,7 +44,9 @@ def is_due():
 
 
 def add(entry):
-    items = load()
+    items = load()  # drops entries inherited from the template repo
+    if REPO:
+        entry["repo"] = REPO
     entry["uploaded_at"] = datetime.now(timezone.utc).isoformat()
     items.append(entry)
     save(items)

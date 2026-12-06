@@ -94,7 +94,8 @@ def _diamond(d, cx, cy, r, color):
     d.polygon([(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)], fill=color)
 
 
-def make_base(title, channel_name="Better Day by Day"):
+def make_base(title, channel_name=None):
+    channel_name = config.CHANNEL_NAME if channel_name is None else channel_name
     img = _leather((W, H))
     d = ImageDraw.Draw(img)
     # gold tooling on the cover
@@ -124,8 +125,11 @@ def make_base(title, channel_name="Better Day by Day"):
     f = font("cinzel", 22)
     head_l = title.upper() if len(title) < 40 else title[:38].rstrip().upper() + "…"
     d.text(((LEFT_PAGE[0] + 958) // 2, TOP + 38), head_l, font=f, fill=INK_SOFT, anchor="mm")
-    d.text(((RIGHT_PAGE[0] + RIGHT_PAGE[1]) // 2, TOP + 38), channel_name.upper(), font=f, fill=INK_SOFT, anchor="mm")
-    for cx in ((LEFT_PAGE[0] + 958) // 2, (RIGHT_PAGE[0] + RIGHT_PAGE[1]) // 2):
+    heads = [(LEFT_PAGE[0] + 958) // 2]
+    if channel_name:  # no channel name set -> leave the right running head empty
+        d.text(((RIGHT_PAGE[0] + RIGHT_PAGE[1]) // 2, TOP + 38), channel_name.upper(), font=f, fill=INK_SOFT, anchor="mm")
+        heads.append((RIGHT_PAGE[0] + RIGHT_PAGE[1]) // 2)
+    for cx in heads:
         d.line((cx - 150, TOP + 58, cx + 150, TOP + 58), fill=INK_SOFT, width=1)
         _diamond(d, cx, TOP + 58, 4, INK_SOFT)
 

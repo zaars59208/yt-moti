@@ -4,7 +4,7 @@
    script as client_secret.json
 2. pip install google-auth-oauthlib
 3. python scripts/get_refresh_token.py
-4. Log in with the Google account that owns @betterdaybyday0 and pick that channel.
+4. Log in with the Google account that owns the customer's channel and pick that channel.
 5. Copy the 3 printed values into GitHub > Settings > Secrets and variables > Actions.
 """
 import json

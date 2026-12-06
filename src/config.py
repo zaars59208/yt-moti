@@ -29,6 +29,7 @@ def env(name, default=None):
 
 
 # ---- channels --------------------------------------------------------------
+CHANNEL_NAME = env("CHANNEL_NAME", "")  # printed at the top of the right book page; empty = none
 REFERENCE_CHANNEL_HANDLE = env("REFERENCE_CHANNEL_HANDLE", "@MenteInteligente-t8l")
 LANGUAGE = env("VIDEO_LANGUAGE", "es")
 

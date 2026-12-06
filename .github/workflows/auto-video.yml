@@ -26,6 +26,8 @@ concurrency:
 
 jobs:
   video:
+    # Repo variable BOT_PAUSED=1 stops the daily schedule; "Run workflow" still works.
+    if: github.event_name == 'workflow_dispatch' || vars.BOT_PAUSED != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 340  # long reference videos (40-60 min) take hours to render on a free runner
     steps:
@@ -61,14 +63,27 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           # optional tuning via repo Variables (Settings > Secrets and variables > Actions > Variables)
+          # Every customer setting is a repo Variable, so it can be changed without editing code.
+          CHANNEL_NAME: ${{ vars.CHANNEL_NAME }}
+          REFERENCE_CHANNEL_HANDLE: ${{ vars.REFERENCE_CHANNEL_HANDLE }}
+          MIN_HOURS_BETWEEN_UPLOADS: ${{ vars.MIN_HOURS_BETWEEN_UPLOADS }}
           YT_PRIVACY: ${{ vars.YT_PRIVACY }}
+          YT_CATEGORY_ID: ${{ vars.YT_CATEGORY_ID }}
           TTS_VOICE: ${{ vars.TTS_VOICE }}
+          TTS_RATE: ${{ vars.TTS_RATE }}
+          TTS_PITCH: ${{ vars.TTS_PITCH }}
           TARGET_WORDS: ${{ vars.TARGET_WORDS }}
           VIDEO_MIN_MINUTES: ${{ vars.VIDEO_MIN_MINUTES }}
           VIDEO_MAX_MINUTES: ${{ vars.VIDEO_MAX_MINUTES }}
+          REF_MIN_MINUTES: ${{ vars.REF_MIN_MINUTES }}
+          REF_MAX_MINUTES: ${{ vars.REF_MAX_MINUTES }}
+          LENGTH_TOLERANCE: ${{ vars.LENGTH_TOLERANCE }}
+          CLIP_SECONDS: ${{ vars.CLIP_SECONDS }}
+          STICKER_SECONDS: ${{ vars.STICKER_SECONDS }}
+          SEPIA_FOOTAGE: ${{ vars.SEPIA_FOOTAGE }}
+          MUSIC_VOLUME: ${{ vars.MUSIC_VOLUME }}
           GROQ_MODEL: ${{ vars.GROQ_MODEL }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
-          REFERENCE_CHANNEL_HANDLE: ${{ vars.REFERENCE_CHANNEL_HANDLE }}
         run: |
           ARGS=""
           if [ "${{ inputs.force }}" = "true" ]; then ARGS="$ARGS --force"; fi

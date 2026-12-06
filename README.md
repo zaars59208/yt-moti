@@ -1,10 +1,12 @@
-# Better Day by Day — auto motivational videos
+# Auto motivational videos
 
-Uploads one Spanish motivational video every 48 hours, **as long as the reference video it is inspired by**, to **@betterdaybyday0**. It runs on GitHub Actions and uses only free services.
+Uploads one Spanish motivational video every 48 hours to the channel it is connected to. Each video is **as long as the reference video it is inspired by**. It runs on GitHub Actions and uses only free services.
+
+> **New customer?** This repo is a template. Click **Use this template → Create a new repository** in the customer's GitHub account, then follow the setup below with that customer's own keys. Upload history from the template is ignored automatically, so the new copy starts fresh.
 
 | Step | Free tool |
 |---|---|
-| Topic research | YouTube Data API v3. It reads only the titles and lengths of the latest uploads from the reference channel **@MenteInteligente-t8l**. |
+| Topic research | YouTube Data API v3. It reads only the titles and lengths of the latest uploads from the reference channel (`REFERENCE_CHANNEL_HANDLE`, default `@MenteInteligente-t8l`). |
 | Script + human-style rewrite | Groq free tier (`openai/gpt-oss-120b`), plus Google Gemini if you add a key |
 | Voice | `edge-tts` (Microsoft neural voices, `es-MX-JorgeNeural` by default) |
 | Footage | Pexels API, with Pixabay as the fallback |
@@ -36,18 +38,37 @@ Each video is laid out as an **open old book** with a leather cover, aged parchm
    pip install -r requirements.txt
    python scripts/get_refresh_token.py
    ```
-   Log in and choose the **Better Day by Day** channel. The script prints `YT_CLIENT_ID`, `YT_CLIENT_SECRET` and `YT_REFRESH_TOKEN`.
+   Log in with the customer's Google account and choose their channel. The script prints `YT_CLIENT_ID`, `YT_CLIENT_SECRET` and `YT_REFRESH_TOKEN`.
 5. Verify your channel at https://www.youtube.com/verify. Custom thumbnails don't work without this.
 
 ### 3. GitHub
-1. Create a **private** repo and push this folder to it. `.gitignore` already keeps `client_secret.json` out.
+1. Create the repo from this template (**Use this template**). Make it **public**. Public repos get unlimited free Actions minutes, but private repos get only 2,000 a month, and one long video can use 1–3 hours. Secrets stay hidden in a public repo. `.gitignore` keeps `client_secret.json` and `.env` out.
 2. In the repo, go to Settings → Secrets and variables → Actions → **New repository secret** and add:
    `GROQ_API_KEY`, `PEXELS_API_KEY`, `PIXABAY_API_KEY`, `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`
    (plus `GEMINI_API_KEY` if you have one).
-3. Optional **Variables** in the same place: `YT_PRIVACY` (public/unlisted/private), `TTS_VOICE` (e.g. `es-ES-AlvaroNeural`), `LENGTH_TOLERANCE` (default `0.05` = ±5%), `REF_MIN_MINUTES` / `REF_MAX_MINUTES` (default 5 / 60), `VIDEO_MIN_MINUTES` / `VIDEO_MAX_MINUTES` (default 13 / 15, used only when no reference video is available).
+3. Optional **Variables** on the *Variables* tab of the same page. Leave any of them out to use the default.
+
+   | Variable | Default | What it does |
+   |---|---|---|
+   | `CHANNEL_NAME` | *(empty)* | Channel name printed at the top of the book page |
+   | `REFERENCE_CHANNEL_HANDLE` | `@MenteInteligente-t8l` | Channel used for topic ideas and video length |
+   | `MIN_HOURS_BETWEEN_UPLOADS` | `47` | `47` = every 2 days, `23` = daily, `71` = every 3 days |
+   | `BOT_PAUSED` | *(off)* | `1` stops the daily schedule (manual runs still work) |
+   | `YT_PRIVACY` | `public` | `public`, `unlisted` or `private` |
+   | `YT_CATEGORY_ID` | `22` | YouTube category (`22` People & Blogs, `27` Education) |
+   | `TTS_VOICE` | `es-MX-JorgeNeural` | Any Spanish edge-tts voice, e.g. `es-ES-AlvaroNeural` |
+   | `TTS_RATE` / `TTS_PITCH` | `-6%` / `-2Hz` | Voice speed and pitch |
+   | `LENGTH_TOLERANCE` | `0.05` | ±5% of the reference length |
+   | `REF_MIN_MINUTES` / `REF_MAX_MINUTES` | `5` / `60` | Skip reference videos outside this range |
+   | `VIDEO_MIN_MINUTES` / `VIDEO_MAX_MINUTES` | `13` / `15` | Length when no reference video is available |
+   | `CLIP_SECONDS` | `7` | Seconds per stock clip |
+   | `STICKER_SECONDS` | `10` | Seconds per sticker |
+   | `SEPIA_FOOTAGE` | `1` | `0` keeps the footage in full color |
+   | `MUSIC_VOLUME` | `0.10` | Background music volume |
+   | `GROQ_MODEL` / `GEMINI_MODEL` | `openai/gpt-oss-120b` / `gemini-2.5-flash` | AI models |
 4. Go to Actions → *Auto motivational video* → **Run workflow**. For your first test, tick **no_upload**, then download the MP4 from the run's artifacts.
 
-The workflow checks every day at 15:00 UTC. It builds and uploads only when 47 hours or more have passed since the last upload, which gives one video every 2 days. Each upload is logged in `data/history.json`, and the bot commits that file back to the repo. The log prevents repeated topics and also keeps the scheduled workflow from being auto-disabled for inactivity.
+The workflow checks every day at 15:00 UTC. It builds and uploads only when `MIN_HOURS_BETWEEN_UPLOADS` (default 47) hours have passed since the last upload, which gives one video every 2 days. Each upload is logged in `data/history.json`, and the bot commits that file back to the repo. The log prevents repeated topics and also keeps the scheduled workflow from being auto-disabled for inactivity.
 
 ## Run locally
 Put your keys in a `.env` file in the project root, one `KEY=value` per line. It is gitignored and loaded automatically.
