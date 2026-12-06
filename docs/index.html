@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#7a4a1e">
+<title>Video Bot</title>
+<style>
+  :root {
+    --bg: #f6f1e7; --card: #fffdf8; --ink: #2b2118; --soft: #6f6356; --line: #e4dccd;
+    --accent: #9a5b22; --accent-ink: #fff; --ok: #2f7d4a; --bad: #b3362b; --warn: #a66a00; --run: #2a62b8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17130f; --card: #221c16; --ink: #f1e9dc; --soft: #a99c8b; --line: #3a3027;
+      --accent: #d08a45; --accent-ink: #1a120a; --ok: #5cc47f; --bad: #ef7064; --warn: #e0a640; --run: #6da1f0;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom));
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 0 14px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 16px 2px 10px; }
+  header h1 { font-size: 20px; margin: 0; }
+  header small { display: block; color: var(--soft); font-size: 13px; font-weight: 400; }
+  nav { display: flex; gap: 6px; position: sticky; top: 0; background: var(--bg); padding: 8px 0 10px; z-index: 5; }
+  nav button {
+    flex: 1; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    padding: 10px 0; border-radius: 10px; font: inherit; font-size: 15px;
+  }
+  nav button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); margin: 0 0 10px; font-weight: 600; }
+  .big { font-size: 20px; font-weight: 650; margin: 0; }
+  .muted { color: var(--soft); font-size: 14px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .row.between { justify-content: space-between; }
+  .btn {
+    display: block; width: 100%; border: 0; border-radius: 12px; padding: 14px 16px; margin-top: 10px;
+    font: inherit; font-weight: 600; font-size: 16px; background: var(--accent); color: var(--accent-ink); cursor: pointer;
+  }
+  .btn.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .btn.danger { background: transparent; color: var(--bad); border: 1px solid var(--line); }
+  .btn:disabled { opacity: .55; }
+  .btn.small { display: inline-block; width: auto; padding: 6px 12px; margin: 0; font-size: 14px; border-radius: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--soft); }
+  .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); } .dot.run { background: var(--run); animation: pulse 1.2s infinite; } .dot.warn { background: var(--warn); }
+  @keyframes pulse { 50% { opacity: .3; } }
+  ul.list { list-style: none; margin: 0; padding: 0; }
+  ul.list li { padding: 12px 0; border-top: 1px solid var(--line); }
+  ul.list li:first-child { border-top: 0; padding-top: 2px; }
+  ul.list a { color: inherit; text-decoration: none; }
+  .title { font-weight: 600; }
+  .vid { display: flex; gap: 12px; align-items: flex-start; }
+  .vid img { width: 112px; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; background: var(--line); flex: none; }
+  label { display: block; font-weight: 600; font-size: 15px; margin: 14px 0 6px; }
+  label:first-child { margin-top: 0; }
+  .hint { display: block; font-weight: 400; color: var(--soft); font-size: 13px; margin-top: 2px; }
+  input, select {
+    width: 100%; font: inherit; font-size: 16px; padding: 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  }
+  details summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px; font-size: 15px;
+    max-width: calc(100% - 28px); box-shadow: 0 6px 24px rgba(0,0,0,.25); display: none; z-index: 20;
+  }
+  .toast.bad { background: var(--bad); color: #fff; }
+  .banner { border-left: 4px solid var(--warn); }
+  ol.steps { padding-left: 20px; margin: 6px 0 0; }
+  ol.steps li { margin-bottom: 8px; }
+  a { color: var(--accent); }
+  code { background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; font-size: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Video Bot <small id="repoLabel"></small></h1>
+    <button class="btn small secondary" id="refreshBtn" hidden aria-label="Refresh">↻ Refresh</button>
+  </header>
+
+  <!-- ================= CONNECT ================= -->
+  <section id="connect" hidden>
+    <div class="card">
+      <h2>Connect (one time)</h2>
+      <p style="margin-top:0">This page controls your video bot. To connect it, create a GitHub key:</p>
+      <ol class="steps">
+        <li>Open <a id="tokenLink" target="_blank" rel="noopener">GitHub → New token</a> (you must be logged in to GitHub).</li>
+        <li><b>Token name:</b> <code>video-bot</code>. <b>Expiration:</b> choose the longest option.</li>
+        <li><b>Repository access:</b> <i>Only select repositories</i> → choose <code id="repoName">video-bot</code>.</li>
+        <li><b>Permissions → Repository permissions</b>, set these 3:<br>
+          <code>Actions</code> → Read and write<br>
+          <code>Variables</code> → Read and write<br>
+          <code>Contents</code> → Read-only</li>
+        <li>Tap <b>Generate token</b>, copy it, and paste it below.</li>
+      </ol>
+      <label for="tokenInput">GitHub key</label>
+      <input id="tokenInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+      <details style="margin-top:12px">
+        <summary>Repository (only if not detected)</summary>
+        <label for="repoInput">owner/repo</label>
+        <input id="repoInput" autocapitalize="off" spellcheck="false" placeholder="username/video-bot">
+      </details>
+      <button class="btn" id="connectBtn">Connect</button>
+      <p class="muted">The key is saved only on this phone. Nobody else can see it.</p>
+    </div>
+  </section>
+
+  <!-- ================= APP ================= -->
+  <section id="app" hidden>
+    <nav role="tablist">
+      <button role="tab" data-tab="home" aria-selected="true">Home</button>
+      <button role="tab" data-tab="videos">Videos</button>
+      <button role="tab" data-tab="settings">Settings</button>
+    </nav>
+
+    <!-- HOME -->
+    <div data-panel="home">
+      <div class="card" id="statusCard">
+        <h2>Status</h2>
+        <div class="row"><span class="dot" id="statusDot"></span><p class="big" id="statusText">Loading…</p></div>
+        <p class="muted" id="statusDetail" style="margin:6px 0 0"></p>
+        <div id="runningBox" hidden>
+          <a class="btn secondary" id="runningLink" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">View progress</a>
+          <button class="btn danger" id="cancelBtn">Stop this video</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Next video</h2>
+        <p class="big" id="nextText">–</p>
+        <p class="muted" id="nextDetail" style="margin:6px 0 0"></p>
+      </div>
+
+      <div class="card">
+        <h2>Actions</h2>
+        <button class="btn" id="makeBtn">▶ Make a video now</button>
+        <button class="btn secondary" id="testBtn">Make a test video (no upload)</button>
+        <button class="btn secondary" id="pauseBtn">⏸ Pause automatic videos</button>
+        <p class="muted" style="margin-bottom:0">A video takes about 30 minutes to 3 hours to make, depending on its length.</p>
+      </div>
+
+      <div class="card">
+        <h2>Recent activity</h2>
+        <ul class="list" id="runsList"><li class="muted">Loading…</li></ul>
+      </div>
+    </div>
+
+    <!-- VIDEOS -->
+    <div data-panel="videos" hidden>
+      <div class="card">
+        <h2>Uploaded videos</h2>
+        <ul class="list" id="videosList"><li class="muted">Loading…</li></ul>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div data-panel="settings" hidden>
+      <form class="card" id="settingsForm">
+        <h2>Channel</h2>
+        <label for="CHANNEL_NAME">Channel name <span class="hint">Printed at the top of the book page in every video. Leave empty for none.</span></label>
+        <input id="CHANNEL_NAME" data-var maxlength="40">
+
+        <label for="REFERENCE_CHANNEL_HANDLE">Reference channel <span class="hint">A similar YouTube channel. Topics and video length follow its latest videos. Example: @MenteInteligente-t8l</span></label>
+        <input id="REFERENCE_CHANNEL_HANDLE" data-var autocapitalize="off" spellcheck="false" placeholder="@MenteInteligente-t8l">
+
+        <label for="MIN_HOURS_BETWEEN_UPLOADS">How often</label>
+        <select id="MIN_HOURS_BETWEEN_UPLOADS" data-var>
+          <option value="23">Every day</option>
+          <option value="">Every 2 days (default)</option>
+          <option value="71">Every 3 days</option>
+          <option value="167">Once a week</option>
+        </select>
+
+        <label for="YT_PRIVACY">New videos are</label>
+        <select id="YT_PRIVACY" data-var>
+          <option value="">Public (default)</option>
+          <option value="unlisted">Unlisted (only people with the link)</option>
+          <option value="private">Private (you publish them yourself)</option>
+        </select>
+
+        <label for="TTS_VOICE">Voice</label>
+        <select id="TTS_VOICE" data-var>
+          <option value="">Male, Mexico (default)</option>
+          <option value="es-MX-DaliaNeural">Female, Mexico</option>
+          <option value="es-ES-AlvaroNeural">Male, Spain</option>
+          <option value="es-ES-ElviraNeural">Female, Spain</option>
+          <option value="es-AR-TomasNeural">Male, Argentina</option>
+          <option value="es-AR-ElenaNeural">Female, Argentina</option>
+          <option value="es-CO-GonzaloNeural">Male, Colombia</option>
+          <option value="es-CO-SalomeNeural">Female, Colombia</option>
+          <option value="es-US-AlonsoNeural">Male, US Spanish</option>
+          <option value="es-US-PalomaNeural">Female, US Spanish</option>
+        </select>
+
+        <details style="margin-top:16px">
+          <summary>More settings</summary>
+
+          <label for="TTS_RATE">Voice speed</label>
+          <select id="TTS_RATE" data-var>
+            <option value="-15%">Slow</option>
+            <option value="">Calm (default)</option>
+            <option value="+0%">Normal</option>
+            <option value="+8%">Fast</option>
+          </select>
+
+          <label for="SEPIA_FOOTAGE">Video look</label>
+          <select id="SEPIA_FOOTAGE" data-var>
+            <option value="">Old sepia (default)</option>
+            <option value="0">Full color</option>
+          </select>
+
+          <label for="MUSIC_VOLUME">Background music</label>
+          <select id="MUSIC_VOLUME" data-var>
+            <option value="0">Off</option>
+            <option value="0.05">Quiet</option>
+            <option value="">Normal (default)</option>
+            <option value="0.18">Loud</option>
+          </select>
+
+          <label for="YT_CATEGORY_ID">YouTube category</label>
+          <select id="YT_CATEGORY_ID" data-var>
+            <option value="">People &amp; Blogs (default)</option>
+            <option value="27">Education</option>
+            <option value="24">Entertainment</option>
+            <option value="26">Howto &amp; Style</option>
+          </select>
+
+          <label for="VIDEO_MIN_MINUTES">Length when no reference video is found <span class="hint">Minutes, from – to. Normally each video copies the length of a reference video.</span></label>
+          <div class="row">
+            <input id="VIDEO_MIN_MINUTES" data-var type="number" inputmode="decimal" min="1" max="60" placeholder="13">
+            <span>–</span>
+            <input id="VIDEO_MAX_MINUTES" data-var type="number" inputmode="decimal" min="1" max="60" placeholder="15" aria-label="Maximum minutes">
+          </div>
+        </details>
+
+        <button class="btn" type="submit" id="saveBtn">Save settings</button>
+        <p class="muted" style="margin-bottom:0">Changes apply to the next video.</p>
+      </form>
+
+      <div class="card">
+        <h2>This phone</h2>
+        <p class="muted" style="margin-top:0" id="connectedAs"></p>
+        <button class="btn danger" id="logoutBtn">Disconnect this phone</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  const WORKFLOW = "auto-video.yml";
+  const DEFAULT_HOURS = 47;
+  const CRON_HOUR_UTC = 15;          // keep in sync with .github/workflows/auto-video.yml
+  const API = "https://api.github.com";
+  const LS_TOKEN = "videobot.token", LS_REPO = "videobot.repo";
+
+  const $ = (id) => document.getElementById(id);
+  const state = { token: null, repo: null, branch: "main", vars: {}, runs: [], history: [], poll: null };
+
+  // ---------- helpers ----------
+  function detectRepo() {
+    const m = location.hostname.match(/^([^.]+)\.github\.io$/i);
+    const seg = location.pathname.split("/").filter(Boolean)[0];
+    return m && seg ? `${m[1]}/${seg}` : null;
+  }
+
+  let toastTimer;
+  function toast(msg, bad = false) {
+    const t = $("toast");
+    t.textContent = msg; t.className = "toast" + (bad ? " bad" : ""); t.style.display = "block";
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.style.display = "none"), bad ? 6000 : 3000);
+  }
+
+  async function gh(path, { method = "GET", body, raw = false } = {}) {
+    const res = await fetch(API + path, {
+      method,
+      headers: {
+        Authorization: "Bearer " + state.token,
+        Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        ...(body ? { "Content-Type": "application/json" } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+    });
+    if (res.status === 204) return null;
+    if (!res.ok) {
+      let msg = res.status + "";
+      try { msg = (await res.json()).message || msg; } catch {}
+      const err = new Error(msg); err.status = res.status; throw err;
+    }
+    return raw ? res.text() : res.json();
+  }
+
+  function explain(err) {
+    if (err.status === 401) return "The GitHub key is wrong or expired. Disconnect and connect again with a new key.";
+    if (err.status === 403) return "The GitHub key is missing a permission (Actions, Variables or Contents).";
+    if (err.status === 404) return "Not found. Check the repository name and that the key has access to it.";
+    if (err instanceof TypeError) return "No internet connection.";
+    return "Error: " + err.message;
+  }
+
+  const fmtDate = (d) => d.toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  function ago(d) {
+    const s = (Date.now() - d) / 1000;
+    if (s < 90) return "just now";
+    if (s < 3600) return Math.round(s / 60) + " min ago";
+    if (s < 86400 * 1.5) return Math.round(s / 3600) + " h ago";
+    return Math.round(s / 86400) + " days ago";
+  }
+  function dur(ms) {
+    const m = Math.round(ms / 60000);
+    return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min";
+  }
+  function el(tag, props = {}, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else e.setAttribute(k, v);
+    }
+    for (const k of kids) if (k != null) e.append(k);
+    return e;
+  }
+
+  // ---------- connect ----------
+  function showConnect() {
+    $("app").hidden = true; $("connect").hidden = false; $("refreshBtn").hidden = true;
+    const repo = state.repo || detectRepo();
+    $("repoInput").value = repo || "";
+    $("repoName").textContent = repo ? repo.split("/")[1] : "video-bot";
+    const p = new URLSearchParams({
+      name: "video-bot", description: "Control page for the video bot",
+      ...(repo ? { target_name: repo.split("/")[0] } : {}),
+      expires_in: "366", actions: "write", variables: "write", contents: "read",
+    });
+    $("tokenLink").href = "https://github.com/settings/personal-access-tokens/new?" + p;
+  }
+
+  $("connectBtn").onclick = async () => {
+    const token = $("tokenInput").value.trim();
+    const repo = ($("repoInput").value.trim() || detectRepo() || "").replace(/^https?:\/\/github\.com\//, "").replace(/\/+$/, "");
+    if (!token) return toast("Paste the GitHub key first.", true);
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return toast("Enter the repository as owner/repo.", true);
+    state.token = token; state.repo = repo;
+    $("connectBtn").disabled = true; $("connectBtn").textContent = "Checking…";
+    try {
+      await gh(`/repos/${repo}/actions/variables?per_page=1`);
+      localStorage.setItem(LS_TOKEN, token); localStorage.setItem(LS_REPO, repo);
+      $("tokenInput").value = "";
+      start();
+    } catch (e) {
+      toast(explain(e), true);
+    } finally {
+      $("connectBtn").disabled = false; $("connectBtn").textContent = "Connect";
+    }
+  };
+
+  $("logoutBtn").onclick = () => {
+    if (!confirm("Disconnect this phone? You will need to paste a GitHub key again.")) return;
+    localStorage.removeItem(LS_TOKEN); localStorage.removeItem(LS_REPO);
+    state.token = null; clearInterval(state.poll); showConnect();
+  };
+
+  // ---------- tabs ----------
+  document.querySelectorAll("nav [data-tab]").forEach((b) => {
+    b.onclick = () => {
+      document.querySelectorAll("nav [data-tab]").forEach((x) => x.setAttribute("aria-selected", x === b));
+      document.querySelectorAll("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
+      window.scrollTo(0, 0);
+    };
+  });
+
+  // ---------- data ----------
+  async function loadVars() {
+    const out = {};
+    let page = 1;
+    for (;;) {
+      const r = await gh(`/repos/${state.repo}/actions/variables?per_page=30&page=${page}`);
+      for (const v of r.variables) out[v.name] = v.value;
+      if (r.variables.length < 30) break;
+      page++;
+    }
+    state.vars = out;
+  }
+  async function loadRuns() {
+    const r = await gh(`/repos/${state.repo}/actions/workflows/${WORKFLOW}/runs?per_page=10`);
+    state.runs = r.workflow_runs;
+  }
+  async function loadHistory() {
+    try {
+      const txt = await gh(`/repos/${state.repo}/contents/data/history.json?ref=${encodeURIComponent(state.branch)}`, { raw: true });
+      const items = JSON.parse(txt);
+      // copies made from the template may carry the template's history: keep only this repo's entries
+      state.history = items.filter((i) => !i.repo || i.repo.toLowerCase() === state.repo.toLowerCase());
+    } catch (e) {
+      if (e.status === 404) state.history = []; else throw e;
+    }
+  }
+
+  async function refresh() {
+    try {
+      await Promise.all([loadVars(), loadRuns(), loadHistory()]);
+      render();
+    } catch (e) {
+      toast(explain(e), true);
+      if (e.status === 401) { localStorage.removeItem(LS_TOKEN); showConnect(); }
+    }
+  }
+
+  // ---------- render ----------
+  const paused = () => state.vars.BOT_PAUSED === "1";
+  const activeRun = () => state.runs.find((r) => r.status !== "completed");
+
+  function runLabel(r) {
+    const started = new Date(r.run_started_at || r.created_at);
+    const end = new Date(r.updated_at);
+    const manual = r.event === "workflow_dispatch";
+    if (r.status !== "completed") return { dot: "run", text: r.status === "queued" ? "Waiting to start" : "Making a video…", sub: "started " + ago(started) };
+    const took = end - started;
+    switch (r.conclusion) {
+      case "success":
+        if (!manual && took < 6 * 60000) return { dot: "", text: "Checked – no video due", sub: ago(started) };
+        return { dot: "ok", text: manual ? "Finished (started by hand)" : "Video finished", sub: ago(started) + " · took " + dur(took) };
+      case "failure": return { dot: "bad", text: "Failed", sub: ago(started) + " · tap to see why" };
+      case "cancelled": return { dot: "warn", text: "Stopped", sub: ago(started) };
+      case "skipped": return { dot: "", text: "Skipped (paused)", sub: ago(started) };
+      default: return { dot: "warn", text: r.conclusion || r.status, sub: ago(started) };
+    }
+  }
+
+  function nextVideo() {
+    if (paused()) return { text: "Paused", detail: "Automatic videos are off. You can still make a video by hand." };
+    const hours = parseFloat(state.vars.MIN_HOURS_BETWEEN_UPLOADS) || DEFAULT_HOURS;
+    const last = state.history.length ? new Date(state.history[state.history.length - 1].uploaded_at) : null;
+    const due = last ? new Date(+last + hours * 3600e3) : new Date();
+    const t = new Date(Date.UTC(due.getUTCFullYear(), due.getUTCMonth(), due.getUTCDate(), CRON_HOUR_UTC));
+    if (t < due) t.setUTCDate(t.getUTCDate() + 1);
+    return {
+      text: fmtDate(t),
+      detail: (last ? "Last upload " + ago(last) + ". " : "No uploads yet. ") +
+              "The video goes up a few hours after this time (it takes time to make).",
+    };
+  }
+
+  function render() {
+    $("repoLabel").textContent = state.repo;
+    $("connectedAs").textContent = "Connected to " + state.repo + ".";
+
+    // status
+    const run = activeRun();
+    const lastDone = state.runs.find((r) => r.status === "completed");
+    const dot = $("statusDot"), text = $("statusText"), detail = $("statusDetail");
+    $("runningBox").hidden = !run;
+    if (run) {
+      const l = runLabel(run);
+      dot.className = "dot run"; text.textContent = l.text; detail.textContent = l.sub;
+      $("runningLink").href = run.html_url;
+    } else if (lastDone && lastDone.conclusion === "failure") {
+      dot.className = "dot bad"; text.textContent = "Last run failed";
+      detail.textContent = ago(new Date(lastDone.created_at)) + ". Open it under Recent activity, or ask your provider for help.";
+    } else if (paused()) {
+      dot.className = "dot warn"; text.textContent = "Paused"; detail.textContent = "No automatic videos until you resume.";
+    } else {
+      dot.className = "dot ok"; text.textContent = "Working";
+      detail.textContent = state.history.length ? state.history.length + " video" + (state.history.length > 1 ? "s" : "") + " uploaded so far." : "Waiting for the first video.";
+    }
+
+    const nv = nextVideo();
+    $("nextText").textContent = nv.text; $("nextDetail").textContent = nv.detail;
+
+    $("pauseBtn").textContent = paused() ? "▶ Resume automatic videos" : "⏸ Pause automatic videos";
+    $("makeBtn").disabled = $("testBtn").disabled = !!run;
+
+    // runs
+    const rl = $("runsList"); rl.replaceChildren();
+    if (!state.runs.length) rl.append(el("li", { class: "muted", text: "Nothing yet." }));
+    for (const r of state.runs) {
+      const l = runLabel(r);
+      rl.append(el("li", {}, el("a", { href: r.html_url, target: "_blank", rel: "noopener" },
+        el("div", { class: "row" }, el("span", { class: "dot " + l.dot }),
+          el("div", {}, el("div", { class: "title", text: l.text }), el("div", { class: "muted", text: l.sub }))))));
+    }
+
+    // videos
+    const vl = $("videosList"); vl.replaceChildren();
+    if (!state.history.length) vl.append(el("li", { class: "muted", text: "No videos uploaded yet." }));
+    for (const v of state.history.slice().reverse()) {
+      const url = v.video_id ? "https://youtu.be/" + encodeURIComponent(v.video_id) : null;
+      const img = v.video_id ? el("img", { src: `https://i.ytimg.com/vi/${encodeURIComponent(v.video_id)}/mqdefault.jpg`, alt: "", loading: "lazy" }) : null;
+      const mins = v.seconds ? " · " + Math.round(v.seconds / 60) + " min" : "";
+      const body = el("div", { class: "vid" }, img,
+        el("div", {}, el("div", { class: "title", text: v.title || "(no title)" }),
+          el("div", { class: "muted", text: fmtDate(new Date(v.uploaded_at)) + mins })));
+      vl.append(el("li", {}, url ? el("a", { href: url, target: "_blank", rel: "noopener" }, body) : body));
+    }
+
+    // settings (don't overwrite what the user is typing)
+    if (!document.activeElement || !document.activeElement.matches("[data-var]")) fillSettings();
+
+    // keep refreshing while a video is being made
+    clearInterval(state.poll);
+    if (run) state.poll = setInterval(refresh, 30000);
+  }
+
+  function fillSettings() {
+    document.querySelectorAll("[data-var]").forEach((f) => {
+      const v = state.vars[f.id] ?? "";
+      if (f.tagName === "SELECT" && v && ![...f.options].some((o) => o.value === v)) {
+        f.append(el("option", { value: v, text: v + " (custom)" }));
+      }
+      f.value = v;
+    });
+  }
+
+  // ---------- actions ----------
+  async function setVar(name, value) {
+    const base = `/repos/${state.repo}/actions/variables`;
+    if (value === "" || value == null) {
+      if (name in state.vars) await gh(`${base}/${name}`, { method: "DELETE" });
+      delete state.vars[name];
+      return;
+    }
+    if (state.vars[name] === value) return;
+    if (name in state.vars) await gh(`${base}/${name}`, { method: "PATCH", body: { name, value } });
+    else await gh(base, { method: "POST", body: { name, value } });
+    state.vars[name] = value;
+  }
+
+  async function dispatch(noUpload) {
+    const msg = noUpload
+      ? "Make a test video now? It will NOT be uploaded. You can download it from the run page when it's done."
+      : "Make and upload a new video now?";
+    if (!confirm(msg)) return;
+    const btns = [$("makeBtn"), $("testBtn")];
+    btns.forEach((b) => (b.disabled = true));
+    try {
+      await gh(`/repos/${state.repo}/actions/workflows/${WORKFLOW}/dispatches`, {
+        method: "POST",
+        body: { ref: state.branch, inputs: { force: "true", no_upload: noUpload ? "true" : "false" } },
+      });
+      toast("Started! It will appear below in a few seconds.");
+      setTimeout(refresh, 4000); setTimeout(refresh, 12000);
+    } catch (e) {
+      toast(explain(e), true); btns.forEach((b) => (b.disabled = false));
+    }
+  }
+  $("makeBtn").onclick = () => dispatch(false);
+  $("testBtn").onclick = () => dispatch(true);
+
+  $("pauseBtn").onclick = async () => {
+    const pausing = !paused();
+    if (pausing && !confirm("Pause automatic videos? Nothing will be uploaded until you resume.")) return;
+    $("pauseBtn").disabled = true;
+    try { await setVar("BOT_PAUSED", pausing ? "1" : ""); toast(pausing ? "Paused." : "Resumed."); render(); }
+    catch (e) { toast(explain(e), true); }
+    finally { $("pauseBtn").disabled = false; }
+  };
+
+  $("cancelBtn").onclick = async () => {
+    const run = activeRun();
+    if (!run || !confirm("Stop making this video? The work done so far is lost.")) return;
+    try { await gh(`/repos/${state.repo}/actions/runs/${run.id}/cancel`, { method: "POST" }); toast("Stopping…"); setTimeout(refresh, 5000); }
+    catch (e) { toast(explain(e), true); }
+  };
+
+  $("settingsForm").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const fields = [...document.querySelectorAll("[data-var]")];
+    const ref = $("REFERENCE_CHANNEL_HANDLE");
+    let h = ref.value.trim().replace(/^https?:\/\/(www\.|m\.)?youtube\.com\//i, "").replace(/\/.*$/, "");
+    if (h && !h.startsWith("@")) h = "@" + h;
+    ref.value = h;
+    const lo = parseFloat($("VIDEO_MIN_MINUTES").value), hi = parseFloat($("VIDEO_MAX_MINUTES").value);
+    if (lo && hi && lo > hi) return toast("The first length must be smaller than the second.", true);
+    const btn = $("saveBtn"); btn.disabled = true; btn.textContent = "Saving…";
+    try {
+      for (const f of fields) await setVar(f.id, f.value.trim());
+      toast("Settings saved.");
+      render();
+    } catch (e) {
+      toast(explain(e), true);
+    } finally {
+      btn.disabled = false; btn.textContent = "Save settings";
+    }
+  };
+
+  $("refreshBtn").onclick = refresh;
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && state.token) refresh(); });
+
+  // ---------- start ----------
+  async function start() {
+    $("connect").hidden = true; $("app").hidden = false; $("refreshBtn").hidden = false;
+    try { state.branch = (await gh(`/repos/${state.repo}`)).default_branch || "main"; } catch {}
+    refresh();
+  }
+
+  state.token = localStorage.getItem(LS_TOKEN);
+  state.repo = localStorage.getItem(LS_REPO) || detectRepo();
+  if (state.token && state.repo) start(); else showConnect();
+})();
+</script>
+</body>
+</html>

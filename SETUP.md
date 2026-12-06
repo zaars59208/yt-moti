@@ -151,9 +151,18 @@ You can leave all other settings at their defaults (see the table in README.md).
 
 - [ ] Install the **YouTube Studio** app on their phone and sign in.
 - [ ] Install the **GitHub** app (optional), so they can see when a run fails.
-- [ ] Send them the link to their control page. *(Step 3: the mobile control page. Its setup will be added here.)*
+- [ ] **Turn on the control page.** In the customer's repo, go to Settings → **Pages** → Source *Deploy from a branch* → Branch `main`, folder **`/docs`** → Save.
+  After about 1 minute it is live at `https://<github-user>.github.io/video-bot/`.
+- [ ] **Connect the customer's phone** (5 min, do it together). Open that link on their phone, logged in to their GitHub in the phone's browser, and follow the steps shown on the page:
+  - Create a **fine-grained token**. Repository access: only `video-bot`. Permissions: **Actions** read and write, **Variables** read and write, **Contents** read-only. Expiration: the longest option.
+  - Paste it and tap **Connect**. Then add the page to the home screen (browser menu → *Add to Home screen*), so it opens like an app.
+  - The token is saved only on that phone. If it expires, the page asks for a new one. Note the expiry date in the record sheet.
+- [ ] Show them the page:
+  - **Home:** status, when the next video is due, *Make a video now*, *Pause*, and recent runs.
+  - **Videos:** every uploaded video, with a link to it.
+  - **Settings:** channel name, reference channel, how often, privacy, voice, and more.
 - [ ] Explain how to make a private video public in YouTube Studio, until the audit is approved.
-- [ ] Explain how to pause: set the Variable `BOT_PAUSED` = `1`, or use the control page.
+- [ ] Explain how to pause: the **Pause** button on the control page. (It sets the Variable `BOT_PAUSED` = `1`.)
 
 ---
 
@@ -171,6 +180,7 @@ Channel URL:
 Groq / Pexels / Pixabay logins:  (Google sign-in / password)
 Google Cloud project:  video-bot
 API audit sent on:            Approved on:
+Control page:          https://<user>.github.io/video-bot/   Token expires:
 Notes:
 ```
 
@@ -185,4 +195,6 @@ Notes:
 | Groq `rate_limit` / tokens per day | Wait for the next day, or add `GEMINI_API_KEY` as a backup. |
 | The workflow stopped running | GitHub disables scheduled workflows after 60 days with no commits. The bot's own history commits normally prevent this. If it happens, open Actions and click **Enable workflow**. |
 | Video uploaded but private | Expected until the API audit is approved (section 4). |
+| Control page says "key is wrong or expired" | Create a new token (section 9) and connect again. |
+| Control page shows 404 | GitHub Pages isn't turned on (section 9), or wait 1–2 minutes after turning it on. |
 | Nothing happened today | Not due yet (`MIN_HOURS_BETWEEN_UPLOADS`), or `BOT_PAUSED` = `1`. |
