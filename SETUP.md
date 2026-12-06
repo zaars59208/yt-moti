@@ -157,6 +157,7 @@ You can leave all other settings at their defaults (see the table in README.md).
   - Create a **fine-grained token**. Repository access: only `video-bot`. Permissions: **Actions** read and write, **Variables** read and write, **Contents** read-only. Expiration: the longest option.
   - Paste it and tap **Connect**. Then add the page to the home screen (browser menu → *Add to Home screen*), so it opens like an app.
   - The token is saved only on that phone. If it expires, the page asks for a new one. Note the expiry date in the record sheet.
+- [ ] Show them the Urdu explainer at `https://<github-user>.github.io/video-bot/urdu.html`. It is also linked from the control page.
 - [ ] Show them the page:
   - **Home:** status, when the next video is due, *Make a video now*, *Pause*, and recent runs.
   - **Videos:** every uploaded video, with a link to it.

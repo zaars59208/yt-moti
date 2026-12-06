@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3a2414">
+<title>خودکار یوٹیوب چینل — ویڈیو بوٹ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4ecdc; --paper: #fffaf0; --ink: #2e2014; --soft: #6e5a44; --line: #e2d4bb;
+    --leather: #3a2414; --gold: #c49e54; --accent: #8a4b1c; --ok: #2f7d4a; --warn: #9a5f00;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", serif;
+    font-size: 17px; line-height: 2.1;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+  .en { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; direction: ltr; unicode-bidi: isolate; display: inline-block; line-height: 1.3; }
+
+  header.hero {
+    background: radial-gradient(120% 90% at 50% 0%, #5a3820 0%, var(--leather) 70%);
+    color: #f6ead2; padding: 34px 0 40px; border-bottom: 3px solid var(--gold); text-align: center;
+  }
+  .hero h1 { font-size: 30px; line-height: 2; margin: 0 0 6px; color: #fff3da; }
+  .hero p { margin: 0 auto; max-width: 30em; color: #e8d6b4; }
+  .hero .badge {
+    display: inline-block; border: 1px solid var(--gold); color: var(--gold); border-radius: 999px;
+    padding: 0 14px; font-size: 14px; margin-bottom: 10px;
+  }
+  .sample { margin: 22px auto 0; border-radius: 10px; overflow: hidden; border: 2px solid var(--gold); box-shadow: 0 12px 30px rgba(0,0,0,.45); }
+  .sample img { display: block; width: 100%; height: auto; }
+  .caption { font-size: 14px; color: #d9c39c; margin-top: 8px; }
+
+  section { padding: 26px 0 6px; }
+  h2 { font-size: 23px; margin: 0 0 10px; color: var(--accent); line-height: 2; }
+  h2::after { content: ""; display: block; width: 64px; height: 3px; background: var(--gold); border-radius: 2px; margin-top: 2px; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 420px) { .grid { grid-template-columns: 1fr; } }
+  .tile { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .tile .ic { font-size: 24px; line-height: 1.4; display: block; }
+  .tile b { display: block; font-size: 17px; }
+  .tile span { color: var(--soft); font-size: 15px; }
+
+  ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0; }
+  ol.steps li {
+    counter-increment: s; position: relative; background: var(--paper); border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px 58px 10px 14px; margin-bottom: 10px;
+  }
+  ol.steps li::before {
+    content: counter(s); position: absolute; right: 12px; top: 14px; width: 34px; height: 34px; border-radius: 50%;
+    background: var(--leather); color: var(--gold); font: 700 17px/34px system-ui, sans-serif; text-align: center;
+  }
+  ol.steps b { display: block; }
+  ol.steps span { color: var(--soft); font-size: 15px; }
+
+  ul.ticks { list-style: none; padding: 0; margin: 0; }
+  ul.ticks li { position: relative; padding-right: 30px; margin-bottom: 4px; }
+  ul.ticks li::before { content: "✓"; position: absolute; right: 2px; top: 0; color: var(--ok); font: 700 18px/2.1 system-ui, sans-serif; }
+
+  .note { background: #fff4dc; border: 1px solid #ecd29c; border-right: 5px solid var(--warn); border-radius: 12px; padding: 12px 16px; margin-bottom: 10px; }
+  .note b { color: var(--warn); }
+
+  details { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 4px 14px; margin-bottom: 8px; }
+  details summary { cursor: pointer; font-weight: 700; padding: 6px 0; list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "◂"; color: var(--gold); margin-left: 8px; display: inline-block; transition: transform .2s; }
+  details[open] summary::before { transform: rotate(-90deg); }
+  details p { margin: 0 0 8px; color: var(--soft); }
+
+  .cta { text-align: center; padding: 24px 0 10px; }
+  .btn {
+    display: inline-block; background: #1f9d55; color: #fff; text-decoration: none; font-weight: 700;
+    padding: 6px 26px 10px; border-radius: 999px; font-size: 19px; box-shadow: 0 6px 18px rgba(31,157,85,.35);
+  }
+  footer { text-align: center; color: var(--soft); font-size: 13px; padding: 20px 0 calc(30px + env(safe-area-inset-bottom)); }
+  footer a { color: var(--soft); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="badge">خودکار یوٹیوب چینل</span>
+    <h1>آپ کا یوٹیوب چینل — خود بخود چلے</h1>
+    <p>ہر دو دن بعد ایک نئی، لمبی موٹیویشنل ویڈیو آپ کے چینل پر خود اپلوڈ ہو گی۔ نہ کیمرا، نہ ایڈیٹنگ، نہ کمپیوٹر — صرف آپ کا موبائل۔</p>
+    <div class="sample">
+      <img src="sample.jpg" width="1280" height="720" alt="ویڈیو کا ایک منظر: پرانی کتاب کے صفحات پر باب کا عنوان، تصویر اور سب ٹائٹل" loading="eager">
+    </div>
+    <div class="caption">اصل ویڈیو کا ایک منظر — پرانی کتاب کا خوبصورت انداز</div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section>
+    <h2>آپ کو کیا ملے گا</h2>
+    <div class="grid">
+      <div class="tile"><span class="ic">🎬</span><b>لمبی ویڈیوز</b><span>ہر ویڈیو تقریباً <span class="en">13–60</span> منٹ کی، چیپٹرز کے ساتھ</span></div>
+      <div class="tile"><span class="ic">✍️</span><b>نیا اسکرپٹ ہر بار</b><span>مصنوعی ذہانت <span class="en">(AI)</span> ہر ویڈیو کا اپنا الگ اسکرپٹ لکھتی ہے</span></div>
+      <div class="tile"><span class="ic">🎙️</span><b>قدرتی آواز</b><span>انسان جیسی آواز — مرد یا عورت، آپ کی پسند</span></div>
+      <div class="tile"><span class="ic">🖼️</span><b>تصاویر اور ویڈیو کلپس</b><span>ہر جملے کے ساتھ موزوں مناظر، اسٹیکرز اور سب ٹائٹل</span></div>
+      <div class="tile"><span class="ic">📤</span><b>خودکار اپلوڈ</b><span>عنوان، تفصیل، ٹیگز، تھمب نیل — سب کچھ خود</span></div>
+      <div class="tile"><span class="ic">📱</span><b>موبائل کنٹرول پیج</b><span>اپنی ویڈیوز دیکھیں، روکیں، چلائیں اور سیٹنگز بدلیں</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>یہ کیسے کام کرتا ہے</h2>
+    <ol class="steps">
+      <li><b>ہم آپ کا سیٹ اپ کرتے ہیں</b><span>آپ کے نام پر جی میل، یوٹیوب چینل اور باقی اکاؤنٹس ہم بناتے ہیں۔ تقریباً ایک گھنٹہ۔</span></li>
+      <li><b>آپ صرف کوڈ بھیجتے ہیں</b><span>سیٹ اپ کے دوران آپ کے فون پر کچھ تصدیقی کوڈ <span class="en">(SMS)</span> آئیں گے — وہ ہمیں واٹس ایپ پر بھیج دیں۔</span></li>
+      <li><b>بوٹ ویڈیو بناتا ہے</b><span>موضوع چننا، اسکرپٹ، آواز، مناظر اور ایڈیٹنگ — سب کچھ خود بخود، انٹرنیٹ پر۔ آپ کا فون بند بھی ہو تو کام چلتا رہتا ہے۔</span></li>
+      <li><b>ویڈیو آپ کے چینل پر</b><span>ہر دو دن بعد (یا آپ کی مرضی کے مطابق ہر روز یا ہر ہفتے) نئی ویڈیو اپلوڈ ہو جاتی ہے۔</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>آپ کو کیا چاہیے</h2>
+    <ul class="ticks">
+      <li>ایک اسمارٹ فون اور انٹرنیٹ</li>
+      <li>واٹس ایپ والا فون نمبر (تصدیقی کوڈز کے لیے)</li>
+      <li>سیٹ اپ کے دن تقریباً ایک گھنٹہ</li>
+      <li>کمپیوٹر کی ضرورت نہیں، اور ہسپانوی زبان جاننے کی بھی نہیں</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>موبائل سے مکمل کنٹرول</h2>
+    <p style="margin:0 0 8px">آپ کو ایک ذاتی کنٹرول پیج ملے گا جو ایپ کی طرح آپ کی ہوم اسکرین پر ہو گا:</p>
+    <ul class="ticks">
+      <li>دیکھیں کہ بوٹ کام کر رہا ہے اور اگلی ویڈیو کب آئے گی</li>
+      <li>«ابھی ویڈیو بنائیں» کا بٹن — جب چاہیں نئی ویڈیو</li>
+      <li>«روکیں» کا بٹن — جب چاہیں خودکار ویڈیوز بند کریں</li>
+      <li>تمام اپلوڈ شدہ ویڈیوز کی فہرست</li>
+      <li>چینل کا نام، آواز، ویڈیو کتنی بار آئے — سب خود بدلیں</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>ضروری باتیں — پہلے پڑھ لیں</h2>
+    <div class="note"><b>ویڈیوز ہسپانوی زبان میں ہیں۔</b> یہ چینل ہسپانوی بولنے والے ناظرین (میکسیکو، اسپین، امریکا وغیرہ) کے لیے ہے۔ آپ کو زبان جاننے کی ضرورت نہیں۔</div>
+    <div class="note"><b>شروع کے چند ہفتے ویڈیوز «پرائیویٹ» رہیں گی۔</b> گوگل نئے اکاؤنٹس کی منظوری میں کچھ ہفتے لیتا ہے۔ تب تک آپ کو <span class="en">YouTube Studio</span> ایپ میں ہر ویڈیو کو ایک بٹن سے «پبلک» کرنا ہو گا۔ ہم آپ کو یہ سکھا دیں گے۔</div>
+    <div class="note"><b>کمائی کی کوئی گارنٹی نہیں۔</b> یوٹیوب سے کمائی کے لیے <span class="en">1,000</span> سبسکرائبرز، <span class="en">4,000</span> گھنٹے واچ ٹائم اور یوٹیوب کی منظوری ضروری ہے۔ اس میں مہینے لگ سکتے ہیں، اور یہ یوٹیوب کا فیصلہ ہے۔</div>
+    <div class="note"><b>اکاؤنٹس کے مالک آپ ہیں۔</b> سب اکاؤنٹس آپ کے نام پر ہوں گے۔ اپنے پاس ورڈز محفوظ رکھیں اور کسی کو نہ بتائیں۔</div>
+  </section>
+
+  <section>
+    <h2>اکثر پوچھے جانے والے سوالات</h2>
+    <details><summary>کیا ہر مہینے کوئی خرچ ہو گا؟</summary>
+      <p>نہیں۔ بوٹ صرف مفت سروسز استعمال کرتا ہے، اس لیے کوئی ماہانہ بل نہیں آتا۔ (یہ سروسز مستقبل میں اپنی مفت حدیں بدل سکتی ہیں۔)</p></details>
+    <details><summary>ایک ویڈیو بننے میں کتنا وقت لگتا ہے؟</summary>
+      <p>ویڈیو کی لمبائی کے مطابق تقریباً آدھے گھنٹے سے تین گھنٹے۔ یہ سب انٹرنیٹ پر ہوتا ہے، آپ کے فون پر نہیں۔</p></details>
+    <details><summary>کیا ویڈیوز کسی اور کی نقل ہیں؟</summary>
+      <p>نہیں۔ ایک ملتے جلتے چینل سے صرف موضوع کا خیال اور ویڈیو کی لمبائی لی جاتی ہے۔ اسکرپٹ، آواز اور ایڈیٹنگ ہر بار بالکل نئی ہوتی ہے۔</p></details>
+    <details><summary>کیا میں آواز یا ویڈیوز کی تعداد بدل سکتا ہوں؟</summary>
+      <p>جی ہاں۔ کنٹرول پیج کی «سیٹنگز» میں آواز (مرد یا عورت، مختلف لہجے) اور ویڈیوز کی تعداد (ہر روز، ہر دو دن، ہر تین دن، ہر ہفتے) خود بدلیں۔</p></details>
+    <details><summary>اگر کوئی ویڈیو نہ بنے تو کیا کروں؟</summary>
+      <p>کنٹرول پیج پر سرخ نشان «ناکام» نظر آئے گا۔ ہمیں واٹس ایپ پر بتائیں، ہم ٹھیک کر دیں گے۔</p></details>
+    <details><summary>کیا میں کبھی بھی بند کر سکتا ہوں؟</summary>
+      <p>جی ہاں۔ کنٹرول پیج پر «روکیں» کا بٹن دبائیں۔ دوبارہ شروع کرنے کے لیے وہی بٹن دوبارہ دبائیں۔</p></details>
+  </section>
+
+  <div class="cta" id="cta" hidden>
+    <a class="btn" id="waBtn" target="_blank" rel="noopener">واٹس ایپ پر رابطہ کریں</a>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    مثال کی تصویر: <a href="https://www.pexels.com/photo/photo-of-person-standing-on-top-of-mountain-2438189/" target="_blank" rel="noopener">Taufik Akbar / Pexels</a>
+    · <a href="./">کنٹرول پیج</a>
+  </div>
+</footer>
+
+<script>
+  // Your WhatsApp number in international format, digits only, e.g. "923001234567".
+  // Leave empty to hide the contact button.
+  const WHATSAPP = "";
+  const MESSAGE = "السلام علیکم، مجھے خودکار یوٹیوب چینل کے بارے میں معلومات چاہییں۔";
+  if (/^\d{8,15}$/.test(WHATSAPP)) {
+    document.getElementById("waBtn").href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(MESSAGE);
+    document.getElementById("cta").hidden = false;
+  }
+</script>
+</body>
+</html>

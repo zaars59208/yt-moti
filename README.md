@@ -71,7 +71,7 @@ Each video is laid out as an **open old book** with a leather cover, aged parchm
 The workflow checks every day at 15:00 UTC. It builds and uploads only when `MIN_HOURS_BETWEEN_UPLOADS` (default 47) hours have passed since the last upload, which gives one video every 2 days. Each upload is logged in `data/history.json`, and the bot commits that file back to the repo. The log prevents repeated topics and also keeps the scheduled workflow from being auto-disabled for inactivity.
 
 ## Mobile control page
-`docs/index.html` is a phone-friendly control panel. Turn it on with Settings → Pages → branch `main`, folder `/docs`. From it, the channel owner can see runs and uploaded videos, start a video, pause or resume the bot, and change all the main settings. It talks directly to the GitHub API with a fine-grained token that is stored only in that phone's browser. See SETUP.md, section 9.
+`docs/index.html` is a phone-friendly control panel. Turn it on with Settings → Pages → branch `main`, folder `/docs`. From it, the channel owner can see runs and uploaded videos, start a video, pause or resume the bot, and change all the main settings. It talks directly to the GitHub API with a fine-grained token that is stored only in that phone's browser. See SETUP.md, section 9. `docs/urdu.html` is an Urdu page for customers that explains what they get. To show a WhatsApp contact button, set the `WHATSAPP` constant near the bottom of that file.
 
 ## Run locally
 Put your keys in a `.env` file in the project root, one `KEY=value` per line. It is gitignored and loaded automatically.
