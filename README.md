@@ -2,7 +2,7 @@
 
 Uploads one Spanish motivational video every 48 hours to the channel it is connected to. Each video is **as long as the reference video it is inspired by**. It runs on GitHub Actions and uses only free services.
 
-> **New customer?** This repo is a template. Click **Use this template → Create a new repository** in the customer's GitHub account, then follow the setup below with that customer's own keys. Upload history from the template is ignored automatically, so the new copy starts fresh.
+> **New customer?** This repo is a template. Click **Use this template → Create a new repository** in the customer's GitHub account, then follow the step-by-step checklist in **[SETUP.md](SETUP.md)** with that customer's own accounts. Upload history from the template is ignored automatically, so the new copy starts fresh.
 
 | Step | Free tool |
 |---|---|
