@@ -1,7 +1,7 @@
 # New customer setup checklist
 
-Follow this for every customer. It takes about 45 minutes. Do it on **your PC** while logged in to the
-customer's accounts. The customer only needs their phone to receive verification codes.
+Follow this for every customer. It takes about 45 minutes. Do it in a browser on **your PC or the customer's laptop**, logged in to the
+customer's accounts. No Python is needed. The customer only needs their phone to receive verification codes.
 
 Tip: open a **new browser profile** (Chrome → Profiles → Add) for each customer. Then the customer's
 Google and GitHub logins never mix with yours or with other customers'.
@@ -60,18 +60,24 @@ Do this logged in as the customer's Google account.
    - Scopes: skip.
    - Test users: add the customer's Gmail.
    - Then click **Publish app** so the status shows **In production**. ⚠️ If you skip this, the bot stops uploading after 7 days.
-4. [ ] Go to *Credentials → Create credentials → OAuth client ID* → type **Desktop app** → **Download JSON**.
-   Save it as `scripts/client_secret.json` in your local copy of the project. It is gitignored, so it never gets pushed.
-5. [ ] On your PC, in the project folder:
-   ```
-   pip install google-auth-oauthlib
-   python scripts/get_refresh_token.py
-   ```
-   A browser opens. Use the **customer's browser profile**: copy the URL into it if the wrong profile opens.
-   - Pick the customer's account, then **their channel**.
-   - "Google hasn't verified this app" → *Advanced* → *Go to video-bot (unsafe)* → *Continue*. This is normal, because the app belongs to the customer.
-   - Copy the 3 printed values: `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`.
-6. [ ] **Delete `scripts/client_secret.json`** before you set up the next customer.
+4. [ ] Go to *Credentials → Create credentials → OAuth client ID*:
+   - Application type: **Web application**. Name: `video-bot`.
+   - Under **Authorized redirect URIs**, click *Add URI* and paste exactly (no slash at the end):
+     `https://developers.google.com/oauthplayground`
+   - Click **Create**. Copy the **Client ID** (`YT_CLIENT_ID`) and the **Client secret** (`YT_CLIENT_SECRET`).
+5. [ ] Get the refresh token in the browser. No Python is needed, so this works on the customer's laptop.
+   - Open https://developers.google.com/oauthplayground
+   - Click the **gear icon ⚙️** (top right) → tick **Use your own OAuth credentials** → paste the Client ID and Client secret → close the box.
+     ⚠️ If you skip this, the Playground uses Google's own app and the token stops working after 24 hours.
+   - On the left, in *Input your own scopes*, paste:
+     ```
+     https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly
+     ```
+     Click **Authorize APIs**.
+   - Log in with the customer's account and pick **their channel**.
+   - "Google hasn't verified this app" → *Advanced* → *Go to video-bot (unsafe)* → tick all boxes → *Continue*. This is normal, because the app belongs to the customer.
+   - Back in the Playground, click **Exchange authorization code for tokens**. Copy the **Refresh token** (it starts with `1//`). That is `YT_REFRESH_TOKEN`.
+6. [ ] Keep the 3 values (`YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN`) only until you add them as GitHub secrets in section 6. Never send them over chat.
 
 ---
 
@@ -191,7 +197,8 @@ Notes:
 
 | Problem | Fix |
 |---|---|
-| `invalid_grant` on upload | Refresh token expired: the app was left in *Testing*. Publish the app (section 3.3), then redo section 3.5 and update `YT_REFRESH_TOKEN`. |
+| `invalid_grant` on upload | Refresh token expired: the app was left in *Testing*, or the Playground was used without your own credentials. Publish the app (section 3.3), then redo section 3.5 and update `YT_REFRESH_TOKEN`. |
+| `redirect_uri_mismatch` in the Playground | The OAuth client must be **Web application**, with the redirect URI exactly `https://developers.google.com/oauthplayground` (section 3.4). |
 | Thumbnail upload fails | The channel isn't verified: https://www.youtube.com/verify |
 | Groq `rate_limit` / tokens per day | Wait for the next day, or add `GEMINI_API_KEY` as a backup. |
 | The workflow stopped running | GitHub disables scheduled workflows after 60 days with no commits. The bot's own history commits normally prevent this. If it happens, open Actions and click **Enable workflow**. |

@@ -32,13 +32,8 @@ Each video is laid out as an **open old book** with a leather cover, aged parchm
 ### 2. YouTube API access
 1. Go to https://console.cloud.google.com, create a project and enable **YouTube Data API v3**.
 2. Under **OAuth consent screen**, choose External and add your Google account as a **Test user**. Then click **Publish app** ("In production"). If the app stays in Testing, the refresh token expires after 7 days.
-3. Under **Credentials**, choose Create OAuth client ID → **Desktop app** → download the JSON file as `scripts/client_secret.json`.
-4. Run this on your PC:
-   ```
-   pip install -r requirements.txt
-   python scripts/get_refresh_token.py
-   ```
-   Log in with the customer's Google account and choose their channel. The script prints `YT_CLIENT_ID`, `YT_CLIENT_SECRET` and `YT_REFRESH_TOKEN`.
+3. Under **Credentials**, choose Create OAuth client ID → **Web application**, and add the redirect URI `https://developers.google.com/oauthplayground`. Copy the Client ID and Client secret (`YT_CLIENT_ID`, `YT_CLIENT_SECRET`).
+4. Get `YT_REFRESH_TOKEN` in the browser at https://developers.google.com/oauthplayground. Use your own OAuth credentials (gear icon), and the scopes `youtube.upload` and `youtube.readonly`. See [SETUP.md](SETUP.md), section 3, for every click.
 5. Verify your channel at https://www.youtube.com/verify. Custom thumbnails don't work without this.
 
 ### 3. GitHub
