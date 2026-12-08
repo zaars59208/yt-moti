@@ -50,7 +50,7 @@ Each video is laid out as an **open old book** with a leather cover, aged parchm
 
    | Variable | Default | What it does |
    |---|---|---|
-   | `CHANNEL_NAME` | *(empty)* | Channel name printed at the top of the book page |
+   | `CHANNEL_NAME` | *(empty)* | Channel name printed at the top of the right-hand book page |
    | `REFERENCE_CHANNEL_HANDLE` | `@MenteInteligente-t8l` | Channel used for topic ideas and video length |
    | `MIN_HOURS_BETWEEN_UPLOADS` | `47` | `47` = every 2 days, `23` = daily, `71` = every 3 days |
    | `BOT_PAUSED` | *(off)* | `1` stops the daily schedule (manual runs still work) |
@@ -61,6 +61,7 @@ Each video is laid out as an **open old book** with a leather cover, aged parchm
    | `LENGTH_TOLERANCE` | `0.05` | ±5% of the reference length |
    | `REF_MIN_MINUTES` / `REF_MAX_MINUTES` | `5` / `60` | Skip reference videos outside this range |
    | `VIDEO_MIN_MINUTES` / `VIDEO_MAX_MINUTES` | `13` / `15` | Length when no reference video is available |
+   | `TARGET_WORDS` | `1960` | Script length in words, used only when no reference video is available (default = middle of `VIDEO_MIN_MINUTES`–`VIDEO_MAX_MINUTES` × 140 words/min) |
    | `CLIP_SECONDS` | `7` | Seconds per stock clip |
    | `STICKER_SECONDS` | `10` | Seconds per sticker |
    | `SEPIA_FOOTAGE` | `1` | `0` keeps the footage in full color |
